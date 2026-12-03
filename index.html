@@ -385,7 +385,7 @@ const PWH='117e9b1187e82f8d7809202e658b99f35620d02eb5336b733e21405e94351259';let
 const ADMH='d9f8fbec4dfb8708a3c72047f93b970d5bd9046091fc02603eeb5aeb3e66a46b';
 const ORIG_URL=location.href,DEFAULT_CLUB='myeongdong2026';
 try{const q=new URLSearchParams(location.search).get('c');if(q){localStorage.setItem('md_clubCode',q.toLowerCase().replace(/\s/g,''));history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
-const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true,IS_SAMSUNG=/SamsungBrowser/i.test(UA);
+const UA=navigator.userAgent||'',IS_KAKAO=/KAKAOTALK/i.test(UA),IS_IOS=/iPhone|iPad|iPod/i.test(UA),IS_STANDALONE=(()=>{let f=['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches)||navigator.standalone===true||/^android-app:/.test(document.referrer||'');try{const u=new URLSearchParams(location.search);if(u.get('app')==='1'){f=true;localStorage.setItem('md_app','1');u.delete('app');const q=u.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash)}}catch(e){}return f})(),IS_SAMSUNG=/SamsungBrowser/i.test(UA);
 let instSeen=false;try{instSeen=localStorage.getItem('md_instSeen')==='1'}catch(e){}
 if(IS_KAKAO&&!IS_IOS){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(ORIG_URL)}
 let installEvt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(view==='home')render()});
