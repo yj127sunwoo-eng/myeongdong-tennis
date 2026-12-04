@@ -10,7 +10,7 @@
 - `index.html`: 화면, 스타일, 로직이 모두 들어 있는 한 파일.
 - `sw.js`: 오프라인 캐시. **배포할 때마다 캐시 이름 `myeongdong-vN`(같은 github.io 주소를 삼테기와 함께 쓰므로 activate에서 `myeongdong-`로 시작하는 캐시만 지운다)의 숫자를 1 올린다.**
 - `config.js`: Firebase 공개 설정. 배포 전에 `grep -c AIza config.js`가 1인지 확인한다(테스트용 `firebase:null`로 덮어쓴 채 올리지 말 것).
-- `p/01.jpg`~`p/24.jpg`: 회원 사진(사용자가 만든 반실사 그림을 잘라 씀). `manifest.json`, `og.png`(카톡 미리보기), 아이콘.
+- `p/01.jpg`~`p/24.jpg`: 회원 사진(사용자가 만든 반실사 그림을 잘라 씀). `pf/`: 회원 상세 화면용 큰 사진(434px, 지금은 p/를 키운 것. 원본을 받으면 다시 자를 것). 삼테기에서 화면을 가져올 때 새 폴더·파일도 함께 챙길 것. `manifest.json`, `og.png`(카톡 미리보기), 아이콘.
 - Firebase 프로젝트는 명동 전용 myeongdong-tennis(2026-12-03 새로 만듦, 삼테기 samhwan-tennis와 완전히 분리). 클럽 코드는 `myeongdong2026`.
 - localStorage 키는 삼테기와 섞이지 않게 모두 `md_`로 시작한다(`md_pwok`, `md_adm`, `md_clubCode`, `md_instSeen`, `md_boardMode`, `md_me`, `md_noticeOk`).
 - `firebase-*-compat.js`: Firebase SDK를 저장소에 함께 둔 것.
