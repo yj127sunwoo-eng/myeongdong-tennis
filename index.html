@@ -617,7 +617,7 @@ function makeBracket(players,courts,rounds){ // 파트너가 골고루 바뀌게
   }
   return out;
 }
-function tourDays(){const s=new Set([...Object.keys(tours),...matches.map(m=>m.date)]);return [...s].filter(Boolean).sort().reverse()}
+function tourDays(){const s=new Set([...Object.keys(tours),...matches.map(m=>m.date)]);if(isAdmin)s.add(today());return [...s].filter(Boolean).sort().reverse()}
 function rankRows(list){ // 승수(무승부 0.5) → 득실 → 딴 게임
   return statsFor(list).players.map(p=>({...p,pts:p.w+p.d*0.5})).sort((a,b)=>b.pts-a.pts||b.diff-a.diff||b.gf-a.gf||a.n.localeCompare(b.n,'ko'));
 }
