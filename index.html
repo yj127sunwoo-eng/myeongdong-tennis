@@ -357,6 +357,32 @@ nav a{font-size:14px}nav a svg{width:28px;height:28px}
 @media(max-width:360px){body{font-size:17px}.team{font-size:15px}}
 .notice .nlist{text-align:left;margin:14px auto 18px;padding:0 0 0 20px;max-width:440px;font-size:18px;line-height:1.55}
 .notice .nlist li{margin:8px 0}
+
+.thead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px 10px}.thead small{display:block;color:var(--sub);font-size:14px;font-weight:700}.thead b{font-size:26px;font-weight:900}
+.thead select{font-size:16px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:56%}
+.trank{background:var(--card);border-radius:18px;border:3px solid #f2c94c;padding:6px 8px;margin-top:6px}
+.trh,.trr{display:grid;grid-template-columns:40px minmax(0,1fr) 44px 34px 52px;align-items:center;gap:4px;text-align:center}
+.trh{font-size:13px;color:var(--sub);font-weight:800;padding:6px 0 4px;border-bottom:2px solid var(--line)}.trh span:nth-child(2){text-align:left}
+.trr{padding:8px 0;border-top:1px dashed var(--line);font-size:18px;font-weight:800;cursor:pointer}.trr:nth-child(2){border-top:0}
+.trr.top{background:linear-gradient(90deg,rgba(242,201,76,.16),transparent)}
+.trk{font-size:20px;font-weight:900;color:var(--sub)}
+.trn{display:flex;align-items:center;gap:6px;text-align:left;min-width:0}.trn b{white-space:nowrap;overflow:hidden;letter-spacing:-.3px}
+.trr small{display:block;font-size:11px;color:var(--sub);font-weight:700}
+.trr .pos{color:var(--win)}.trr .neg{color:var(--lose)}
+.tbr{margin-top:30px;border-color:#9fb4dc;padding:26px 8px 10px}.tbr .hrib{color:var(--court)}
+.tround{margin-top:6px}.trt{font-weight:900;font-size:17px;color:var(--court);margin:10px 4px 6px}.trt small{display:block;font-size:13px;color:var(--sub);font-weight:700;margin-top:2px}
+.tgame{display:grid;grid-template-columns:minmax(0,1fr) 86px minmax(0,1fr);align-items:center;gap:6px;padding:10px 6px;border-radius:14px;background:var(--sel);margin-bottom:8px;position:relative}
+.tgame.done{background:transparent;border:1px solid var(--line)}
+.tct{position:absolute;top:-8px;left:10px;font-size:11px;font-weight:800;background:var(--court);color:#fff;border-radius:8px;padding:1px 7px}
+.tgt{display:flex;flex-direction:column;gap:4px;font-size:16px;font-weight:700;min-width:0}.tgt span{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden}
+.tgame .tgt:last-child{align-items:flex-end}.tgame .tgt:last-child span{flex-direction:row-reverse}
+.tgt.w{color:var(--win);font-weight:900}
+.tsc{text-align:center}.tsc b{font-size:24px}
+.tin{margin:0;width:100%;background:var(--court);color:#fff;border:0;font-weight:800;min-height:42px;font-size:15px}
+.tdel{display:block;margin:12px auto 2px;color:var(--sub)}
+.tset{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px}.tset>div{background:var(--sel);border-radius:14px;padding:10px}.tset span{display:block;font-weight:800;margin-bottom:6px;text-align:center}
+.tprev{margin-bottom:10px}.tpl{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 10px 10px;border-radius:12px;background:var(--sel);margin-bottom:8px;font-size:17px}.tpl i{color:var(--sub);font-style:normal;font-weight:800}
+.tbtns{display:flex;gap:8px;margin:6px 0 10px}.tbtns .mini{margin:0;flex:1;min-height:44px;font-size:15px;font-weight:800}
 </style>
 </head>
 <body>
@@ -462,6 +488,7 @@ function listen(){
   let timer=setTimeout(()=>{if(!ready){setStatus('연결 지연');render()}},10000);
   if(unsub)unsub();
   unsub=col().onSnapshot({includeMetadataChanges:true},snap=>{
+    {tours={};snap.docs.forEach(d=>{if(d.exists&&d.id.startsWith('_tour_')){const t=cleanTour(d.id,d.data());if(t)tours[t.day]=t}})}
     {const gd=snap.docs.find(d=>d.id==='_grades'&&d.exists);const raw=gd&&gd.data().g;MANUAL={};if(raw&&typeof raw==='object')for(const[k,v]of Object.entries(raw))if(PHOTO[k]&&['A','B','C'].includes(v))MANUAL[k]=v}
     matches=snap.docs.filter(d=>d.exists).map(d=>clean(d.id,d.data()||{})).filter(m=>m.date&&m.a.length===2&&m.b.length===2).sort((x,y)=>(y.date+y.at).localeCompare(x.date+x.at));autoGrade(matches);
     clearTimeout(timer);ready=true;setStatus(snap.metadata.fromCache?`오프라인 · 경기 ${matches.length}개`:`경기 ${matches.length}개`);
@@ -560,28 +587,85 @@ function installScreen(){
   ${installEvt?`<button class="cta igo" id="installBtn">설치하기</button><p class="isub" style="margin-top:10px">누른 뒤 나오는 창에서 <b>설치</b>를 한 번 더 누르세요</p>`:instSteps()}
   <button class="iskip" id="instSkip">나중에 할게요 (그냥 쓰기)</button></section>`;
 }
+/* ---------- 월례대회 ---------- */
+let tours={},tourDay='',tourTab='day',ts={open:false,sel:[],courts:2,rounds:5,games:null};
+const teamKey=t=>[...t].sort().join('·');
+const gameKey=(a,b)=>[teamKey(a),teamKey(b)].sort().join(' vs ');
+const dayLabel=d=>{if(!d)return '';const[y,m,dd]=d.split('-');return `${+m}월 ${+dd}일`};
+function cleanTour(id,d){ // 대진표 문서 형태 검사
+  if(!d||d.kind!=='tour'||!/^\d{4}-\d{2}-\d{2}$/.test(d.day))return null;
+  const nm=v=>String(v).slice(0,20);const two=x=>Array.isArray(x)&&x.length===2?x.map(nm):null;
+  const games=(Array.isArray(d.games)?d.games:[]).slice(0,200).map(g=>({r:Math.max(1,Math.min(30,parseInt(g&&g.r)||1)),c:Math.max(1,Math.min(10,parseInt(g&&g.c)||1)),a:two(g&&g.a),b:two(g&&g.b)})).filter(g=>g.a&&g.b);
+  return{id,day:d.day,players:(Array.isArray(d.players)?d.players:[]).slice(0,40).map(nm),courts:parseInt(d.courts)||1,rounds:parseInt(d.rounds)||1,games,by:nm(d.by||'')};
+}
+function makeBracket(players,courts,rounds){ // 파트너가 골고루 바뀌게 대진을 짠다
+  const N=players.length,k=Math.min(courts,Math.floor(N/4));if(k<1)return[];
+  const gp={},rest={},pc={},oc={};players.forEach(n=>{gp[n]=0;rest[n]=0});
+  const pk=(x,y)=>[x,y].sort().join('|');const P=(x,y)=>pc[pk(x,y)]||0,O=(x,y)=>oc[pk(x,y)]||0;
+  const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const out=[];
+  for(let r=1;r<=rounds;r++){
+    const order=shuf(players).sort((x,y)=>gp[x]-gp[y]||rest[y]-rest[x]);const play=order.slice(0,4*k);
+    let best=null,bc=1e9;
+    for(let t=0;t<300;t++){const s=shuf(play);let cost=0;const gs=[];
+      for(let c=0;c<k;c++){const[p0,p1,p2,p3]=s.slice(c*4,c*4+4);
+        const opts=[[[p0,p1],[p2,p3]],[[p0,p2],[p1,p3]],[[p0,p3],[p1,p2]]].map(([A,B])=>({A,B,cost:(P(A[0],A[1])+P(B[0],B[1]))*10+A.reduce((s2,x)=>s2+B.reduce((s3,y)=>s3+O(x,y),0),0)*2}));
+        const o=opts.sort((u,v)=>u.cost-v.cost)[0];cost+=o.cost;gs.push(o)}
+      if(cost<bc){bc=cost;best=gs;if(cost===0)break}}
+    best.forEach((o,i)=>{out.push({r,c:i+1,a:o.A,b:o.B});pc[pk(...o.A)]=P(...o.A)+1;pc[pk(...o.B)]=P(...o.B)+1;o.A.forEach(x=>o.B.forEach(y=>{oc[pk(x,y)]=O(x,y)+1}));[...o.A,...o.B].forEach(n=>gp[n]++)});
+    players.forEach(n=>{if(!play.includes(n))rest[n]++});
+  }
+  return out;
+}
+function tourDays(){const s=new Set([...Object.keys(tours),...matches.map(m=>m.date)]);return [...s].filter(Boolean).sort().reverse()}
+function rankRows(list){ // 승수(무승부 0.5) → 득실 → 딴 게임
+  return statsFor(list).players.map(p=>({...p,pts:p.w+p.d*0.5})).sort((a,b)=>b.pts-a.pts||b.diff-a.diff||b.gf-a.gf||a.n.localeCompare(b.n,'ko'));
+}
+function rankTable(rows){
+  if(!rows.length)return `<div class="empty">아직 경기 결과가 없어요.</div>`;
+  let prev=null,rk=0;
+  return `<div class="trank"><div class="trh"><span>순위</span><span>이름</span><span>승</span><span>패</span><span>득실</span></div>${rows.map((p,i)=>{const key=p.pts+'|'+p.diff+'|'+p.gf;if(key!==prev){rk=i+1;prev=key}
+    return `<div class="trr${rk<=3?' top':''}" data-pl="${esc(p.n)}"><span class="trk">${rk<=3?['🥇','🥈','🥉'][rk-1]:rk}</span><span class="trn">${av(p.n,'sm')}<b>${esc(p.n)}</b></span><span class="num">${p.w}${p.d?`<small>+${p.d}무</small>`:''}</span><span class="num">${p.l}</span><span class="num ${p.diff>0?'pos':p.diff<0?'neg':''}">${p.diff>0?'+':''}${p.diff}</span></div>`}).join('')}</div>`;
+}
+function bracketCard(T,dayMatches){
+  const used=new Set();const res=g=>{const k=gameKey(g.a,g.b);const m=dayMatches.find(x=>!used.has(x.id)&&gameKey(x.a,x.b)===k);if(m)used.add(m.id);return m};
+  const R={};T.games.forEach((g,i)=>(R[g.r]=R[g.r]||[]).push({...g,i}));
+  const doneN=T.games.filter(g=>res(g)).length;used.clear();
+  const team=(t,win)=>`<div class="tgt${win?' w':''}">${t.map(n=>`<span>${av(n,'sm')}${esc(n)}</span>`).join('')}</div>`;
+  return `<div class="hbox tbr"><span class="hrib">📋 대진표 · ${doneN}/${T.games.length}경기 끝</span>${Object.keys(R).map(r=>{const gs=R[r];const playing=new Set(gs.flatMap(g=>[...g.a,...g.b]));const sit=T.players.filter(n=>!playing.has(n));
+    return `<div class="tround"><div class="trt">${r}라운드${sit.length?`<small>쉬는 사람: ${sit.map(esc).join(', ')}</small>`:''}</div>${gs.map(g=>{const m=res(g);let sa,sb,aw=false,bw=false;if(m){const same=teamKey(m.a)===teamKey(g.a);sa=same?m.sa:m.sb;sb=same?m.sb:m.sa;aw=sa>sb;bw=sb>sa}
+      return `<div class="tgame${m?' done':''}"><span class="tct">${g.c}코트</span>${team(g.a,aw)}<div class="tsc">${m?`<b class="num">${sa} : ${sb}</b>`:`<button class="mini tin" data-tg="${g.i}">결과 입력</button>`}</div>${team(g.b,bw)}</div>`}).join('')}</div>`}).join('')}
+    ${isAdmin?`<button class="mini tdel" id="tDel">🗑 대진표 지우기 (관리자)</button>`:''}</div>`;
+}
+function tourSheet(){if(!ts.open)return '';
+  const N=ts.sel.length,maxC=Math.max(1,Math.floor(N/4));const c=Math.min(ts.courts,maxC);
+  const pick=n=>`<button class="pick ${ts.sel.includes(n)?'a':''}" data-tsp="${esc(n)}">${ts.sel.includes(n)?'<span class="badge">✓</span>':''}${av(n)}<span>${esc(n)}</span></button>`;
+  const gm=ts.games;
+  return `<div class="sheetbg" id="tsBg"></div><div class="sheet big still" role="dialog" aria-label="대진표 만들기"><div class="shead"><b>🏆 ${dayLabel(today())} 대회 대진표</b><button class="sx" id="tsClose">✕ 닫기</button></div><div class="sbody">
+  ${gm?`<div class="tprev">${[...new Set(gm.map(g=>g.r))].map(r=>`<div class="trt">${r}라운드</div>${gm.filter(g=>g.r===r).map(g=>`<div class="tpl"><span class="tct">${g.c}코트</span><b>${g.a.map(esc).join('·')}</b><i>vs</i><b>${g.b.map(esc).join('·')}</b></div>`).join('')}`).join('')}</div>
+    <div class="tbtns"><button class="mini" id="tsAgain">🎲 다시 짜기</button><button class="mini" id="tsBack">‹ 참가자 다시 고르기</button></div>
+    <button class="cta" id="tsSave">✅ 이 대진표로 확정</button>`
+  :`<p class="muted">참가하는 회원을 모두 눌러 주세요 · <b>${N}명</b> 선택</p><div class="grid">${MEMBERS.map(([n])=>pick(n)).join('')}</div>
+    <div class="tset"><div><span>코트 수</span><div class="step"><button data-tsn="c-">－</button><output class="num">${c}</output><button data-tsn="c+">＋</button></div></div>
+    <div><span>라운드 수</span><div class="step"><button data-tsn="r-">－</button><output class="num">${ts.rounds}</output><button data-tsn="r+">＋</button></div></div></div>
+    <p class="muted" style="text-align:center">한 라운드에 ${c}경기 · ${N>=4?`${4*c}명 경기, ${Math.max(0,N-4*c)}명 쉬어요`:'4명 이상 골라 주세요'}</p>
+    <button class="cta" id="tsMake" ${N>=4?'':'disabled'}>🎾 대진표 만들기</button>`}</div></div>`}
 V.home=()=>{
   if(!noticeOk)return noticeScreen();
   if(!IS_STANDALONE&&!instSeen)return installScreen();
-  const cm=ym(today()),list=boardAll?matches:matches.filter(m=>ym(m.date)===cm),st=statsFor(list).players;
-  const pool=st.some(p=>p.gp>=2)?st.filter(p=>p.gp>=2):st;
-  const mg=minFor(st);const byRate=st.filter(p=>p.gp>=mg).sort((a,b)=>b.arate-a.arate||b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,5);
-  const byRaw=st.filter(p=>p.gp>=mg).sort((a,b)=>b.rate-a.rate||b.gp-a.gp||b.diff-a.diff).slice(0,5);
-  const byDiff=[...st].sort((a,b)=>b.diff-a.diff||b.rate-a.rate||b.gp-a.gp).slice(0,5);
-  const most=[...st].sort((a,b)=>b.gp-a.gp)[0];
-  const row=(r,i,v,sub)=>`<div class="hrow" data-pl="${esc(r.n)}"><span class="hk">${i+1}</span>${av(r.n)}<div class="ht"><div class="hn">${esc(r.n)}</div><div class="hv num">${v}</div>${sub?`<div class="hs">${sub}</div>`:''}</div></div>`;
-  const box=(cls,label,arr,f,sub)=>`<div class="hbox ${cls}"><span class="hrib">${label}</span>${arr.length?arr.map((r,i)=>row(r,i,f(r),sub?sub(r):'')).join(''):`<div class="hempty">아직 기록 없음</div>`}</div>`;
-  return installCard()+`<div class="htabs"><button data-board="1" aria-pressed="${boardAll}">전체 기간</button><button data-board="0" aria-pressed="${!boardAll}">이번 달</button></div>
-  <p class="hsum">${boardAll?'전체 기간':ymLabel(cm)} · 경기 ${list.length}개</p>
-  <div class="hcols">${box('y','🏆 승률<small class="hb">(보정)</small> TOP5',byRate,r=>pct(r.arate))}${box('m','➕ 득실 TOP5',byDiff,r=>(r.diff>0?'+':'')+r.diff)}</div>
-  <p class="hnote">${mg?MINGP+'경기 이상 회원만 순위에 올라요':MINGP+'경기 이상부터 정식 순위'}</p>
-  <button class="imgbtn" id="allrank">📊 전체 순위표 보기</button>
-  ${teamCard()}
-  ${teamSheet()}
-
-  <div style="display:flex;align-items:baseline;justify-content:space-between"><h2>최근 경기</h2>${matches.length?`<a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a>`:''}</div><div class="card">${!ready?'<div class="empty">기록을 불러오는 중…</div>':matches.length?matches.slice(0,8).map(m=>matchRow(m,0)).join(''):'<div class="empty">아직 기록된 경기가 없어요.<br>첫 경기를 기록해 보세요.</div>'}</div>
-  ${st.length?(()=>{const G={};st.forEach(p=>(G[p.gp]=G[p.gp]||[]).push(p.n));const ks=Object.keys(G).map(Number).sort((a,b)=>b-a);return `<div class="hbox hplay"><span class="hrib">🏃 출전 경기수</span>${ks.map((k,i)=>`<div class="gcnt${i===0?' top':''}"><b class="num">${k}경기</b><div class="gnames">${G[k].sort((a,b)=>a.localeCompare(b,'ko')).map(n=>`<span data-pl="${esc(n)}">${esc(n)}</span>`).join('')}</div></div>`).join('')}</div>`})():''}`;
+  const days=tourDays();if(!tourDay||!days.includes(tourDay))tourDay=days.includes(today())?today():(days[0]||today());
+  const T=tours[tourDay];const dm=matches.filter(m=>m.date===tourDay);
+  const yr=String(new Date().getFullYear());const ym2=matches.filter(m=>m.date.startsWith(yr));const nTour=new Set(ym2.map(m=>m.date)).size;
+  const rows=tourTab==='year'?rankRows(ym2):rankRows(dm);
+  return installCard()+`<div class="thead"><div><small>명동테니스회</small><b>🏆 월례대회</b></div>${days.length>1?`<select id="tday">${days.map(d=>`<option value="${d}" ${d===tourDay?'selected':''}>${d.slice(0,4)}년 ${dayLabel(d)}</option>`).join('')}</select>`:''}</div>
+  <div class="htabs"><button data-ttab="day" aria-pressed="${tourTab==='day'}">${dayLabel(tourDay)} 대회</button><button data-ttab="year" aria-pressed="${tourTab==='year'}">${yr}년 누적</button></div>
+  <p class="hsum">${tourTab==='year'?`올해 대회 ${nTour}번 · 경기 ${ym2.length}개`:`경기 ${dm.length}개${T?` · 참가 ${T.players.length}명`:''}`} · 순위: 승수 → 득실</p>
+  ${!ready?'<div class="card"><div class="empty">기록을 불러오는 중…</div></div>':rankTable(rows)}
+  ${tourTab==='day'?(T?bracketCard(T,dm):(isAdmin&&tourDay===today()?`<button class="imgbtn tmbtn" id="tsOpen" style="margin-top:14px">🎾 오늘 대회 대진표 만들기</button>`:tourDay===today()?`<p class="hnote">관리자가 대진표를 만들면 여기에 나와요</p>`:'')):''}
+  ${tourSheet()}
+  ${tourTab==='day'&&dm.length?`<div style="display:flex;align-items:baseline;justify-content:space-between"><h2>${dayLabel(tourDay)} 경기 결과</h2><a href="#history" style="color:var(--win);font-weight:700;font-size:15px">${isAdmin?'전체 기록 · 수정 ›':'전체 기록 ›'}</a></div><div class="card">${dm.map(m=>matchRow(m,0)).join('')}</div>`:''}`;
 };
+
 V.history=()=>{
   const groups={};for(const m of matches)(groups[ym(m.date)]=groups[ym(m.date)]||[]).push(m);
   return `<h2>전체 경기 기록 <span class="muted">${matches.length}경기</span></h2>
@@ -741,6 +825,19 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button,a,[data-pl]');if(!t)return;
   if(t.matches('nav a')&&t.dataset.v===view){e.preventDefault();if(view==='players'){playerSel=null;pTab='act'}render();window.scrollTo(0,0);return}
   const ds=t.dataset;
+  if(ds.ttab){tourTab=ds.ttab;render();return}
+  if(t.id==='tsOpen'){if(!isAdmin)return;ts={open:true,sel:[],courts:2,rounds:5,games:null};render();return}
+  if(t.id==='tsClose'||t.id==='tsBg'){ts.open=false;render();return}
+  if(ds.tsp){const n=ds.tsp;ts.sel=ts.sel.includes(n)?ts.sel.filter(x=>x!==n):[...ts.sel,n];const y=$('.sheet .sbody')?$('.sheet .sbody').scrollTop:0;render();const b=$('.sheet .sbody');if(b)b.scrollTop=y;return}
+  if(ds.tsn){const maxC=Math.max(1,Math.floor(ts.sel.length/4));if(ds.tsn==='c+')ts.courts=Math.min(maxC,Math.min(ts.courts,maxC)+1);if(ds.tsn==='c-')ts.courts=Math.max(1,Math.min(ts.courts,maxC)-1);if(ds.tsn==='r+')ts.rounds=Math.min(15,ts.rounds+1);if(ds.tsn==='r-')ts.rounds=Math.max(1,ts.rounds-1);const y=$('.sheet .sbody')?$('.sheet .sbody').scrollTop:0;render();const b=$('.sheet .sbody');if(b)b.scrollTop=y;return}
+  if(t.id==='tsMake'||t.id==='tsAgain'){if(ts.sel.length<4)return;const c=Math.min(ts.courts,Math.floor(ts.sel.length/4));ts.games=makeBracket(ts.sel,c,ts.rounds);render();const b=$('.sheet .sbody');if(b)b.scrollTop=0;return}
+  if(t.id==='tsBack'){ts.games=null;render();return}
+  if(t.id==='tsSave'){if(!isAdmin||!ts.games)return;const day=today();const c=Math.min(ts.courts,Math.floor(ts.sel.length/4));
+    const body={date:'tour',kind:'tour',day,players:ts.sel,courts:c,rounds:ts.rounds,games:ts.games,by:me||'',at:new Date().toISOString()};
+    try{const pr=col().doc('_tour_'+day.replace(/-/g,'')).set(body);await Promise.race([pr,new Promise(r=>setTimeout(r,1500))]);tours[day]=cleanTour('_tour_'+day.replace(/-/g,''),body);tourDay=day;tourTab='day';ts.open=false;render();done('대진표 확정!')}catch(x){toast('저장하지 못했어요')}return}
+  if(t.id==='tDel'&&isAdmin){if(t.dataset.armed!=='1'){t.dataset.armed='1';t.textContent='한 번 더 누르면 대진표를 지워요 (경기 결과는 남아요)';t.style.color='var(--lose)';setTimeout(()=>{if(t.isConnected){t.dataset.armed='0';t.textContent='🗑 대진표 지우기 (관리자)';t.style.color=''}},4000);return}
+    const T=tours[tourDay];if(!T)return;try{const pr=col().doc(T.id).delete();await Promise.race([pr,new Promise(r=>setTimeout(r,1500))]);delete tours[tourDay];render();toast('대진표를 지웠어요')}catch(x){toast('지우지 못했어요')}return}
+  if(ds.tg!==undefined){const T=tours[tourDay];const g=T&&T.games[+ds.tg];if(!g)return;form=newForm();form.date=tourDay;form.a=[...g.a];form.b=[...g.b];form.act=null;location.hash='record';return}
   if(t.id==='enter'){const c=$('#code').value.replace(/\s/g,'').toLowerCase();if(!/^[A-Za-z0-9_-]{4,30}$/.test(c)){$('#cerr').textContent='영문·숫자 4자 이상으로 입력해 주세요.';return}if(c!==DEFAULT_CLUB){$('#cerr').textContent='명동테니스회 클럽 코드가 아니에요.';return}club=c;try{localStorage.setItem('md_clubCode',c)}catch(e){}setStatus('연결 중…');connect();return}
   if(t.id==='pwIn'){checkPw();return}
   if(t.id==='admIn'){const v=($('#admCode').value||'').replace(/\s/g,'').toLowerCase();let h='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('samhwan:'+v));h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}
@@ -837,7 +934,7 @@ async function makeBackup(){
 let pendingDel=null,modalMode='del',skipDup=false;
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('on');if(e.key==='Enter'&&e.target&&e.target.id==='pw')checkPw()});
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='pw'&&e.target.value.replace(/\D/g,'').length===4)checkPw()});
-document.addEventListener('change',e=>{if(view==='record')syncForm()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='tday'){tourDay=e.target.value;render();return}if(view==='record')syncForm()});
 route();connect();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
